@@ -374,7 +374,7 @@ const XSDKChat: React.FC = () => {
         {/* Messages */}
         <div style={bubbleListStyle}>
           <Bubble.List 
-            role={role} 
+            roles={role} 
             items={bubbleItems}
             style={{ padding: '0 8px' }}
           />
@@ -389,14 +389,6 @@ const XSDKChat: React.FC = () => {
           onSubmit={handleSendMessage}
           placeholder="Type your message... (Markdown supported)"
           style={{ marginTop: '16px' }}
-          submitButtonProps={{
-            type: 'primary',
-            size: 'middle',
-          }}
-          // Enhanced input features
-          allowSpeech={false}
-          allowAttachment={false}
-          allowMention={false}
         />
       </Flex>
 

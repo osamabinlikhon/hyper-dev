@@ -3,7 +3,7 @@
  * Provides a UI for executing code in E2B sandbox
  */
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import { Card, Button, Input, Select, Space, Typography, Alert, Spin, Divider } from 'antd';
 import { PlayCircleOutlined, CodeOutlined, ClockCircleOutlined } from '@ant-design/icons';
 import { E2BCodeInterpreter, CodeExecutionResult } from '../services/E2BCodeInterpreter';
@@ -28,26 +28,29 @@ const CodeExecutionPanel: React.FC<CodeExecutionPanelProps> = ({
   const [result, setResult] = useState<CodeExecutionResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const codeInterpreter = React.useMemo(() => {
+  const getCodeInterpreter = React.useCallback(() => {
     try {
       log.info('CodeExecutionPanel', 'Initializing E2B Code Interpreter');
       const interpreter = new E2BCodeInterpreter();
       log.info('CodeExecutionPanel', 'E2B Code Interpreter initialized successfully');
       return interpreter;
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to initialize code interpreter';
       log.error('CodeExecutionPanel', 'Failed to initialize code interpreter', err as Error);
-      setError(errorMessage);
       return null;
     }
   }, []);
 
   const handleExecute = useCallback(async () => {
-    if (!code.trim() || !codeInterpreter) {
-      log.warn('CodeExecutionPanel', 'Cannot execute code', { 
-        hasCode: !!code.trim(), 
-        hasInterpreter: !!codeInterpreter 
-      });
+    if (!code.trim()) {
+      log.warn('CodeExecutionPanel', 'Cannot execute code', { hasCode: !!code.trim() });
+      setError('Please enter some code to execute');
+      return;
+    }
+
+    const codeInterpreter = getCodeInterpreter();
+    if (!codeInterpreter) {
+      log.warn('CodeExecutionPanel', 'Cannot execute code - E2B not available');
+      setError('E2B Code Interpreter is not available. Please set VITE_E2B_API_KEY in your environment to enable code execution features.');
       return;
     }
 
@@ -94,11 +97,13 @@ const CodeExecutionPanel: React.FC<CodeExecutionPanelProps> = ({
     } finally {
       setIsExecuting(false);
     }
-  }, [code, language, codeInterpreter, onResult]);
+  }, [code, language, getCodeInterpreter, onResult]);
 
   const handleTestConnection = useCallback(async () => {
+    const codeInterpreter = getCodeInterpreter();
     if (!codeInterpreter) {
-      log.warn('CodeExecutionPanel', 'Cannot test connection - no interpreter available');
+      log.warn('CodeExecutionPanel', 'Cannot test connection - E2B not configured');
+      setError('E2B API key not configured. Please set VITE_E2B_API_KEY in your environment to enable code execution features.');
       return;
     }
 
@@ -124,9 +129,9 @@ const CodeExecutionPanel: React.FC<CodeExecutionPanelProps> = ({
     } finally {
       setIsExecuting(false);
     }
-  }, [codeInterpreter]);
+  }, [getCodeInterpreter]);
 
-  const exampleCodes = {
+  const exampleCodes = useMemo(() => ({
     python: `# Data Analysis Example
 import pandas as pd
 import numpy as np
@@ -176,7 +181,7 @@ console.log('Data object:', data);
 // Simple calculation
 const sum = numbers.reduce((a, b) => a + b, 0);
 console.log('Sum of numbers:', sum);`
-  };
+  }), []);
 
   const loadExample = useCallback((lang: string) => {
     log.info('CodeExecutionPanel', 'Loading example code', { language: lang });
@@ -187,7 +192,7 @@ console.log('Sum of numbers:', sum);`
       language: lang, 
       codeLength: exampleCode.length 
     });
-  }, []);
+  }, [exampleCodes]);
 
   return (
     <Card 
@@ -199,11 +204,11 @@ console.log('Sum of numbers:', sum);`
         </Space>
       }
       extra={
-        <Button 
-          type="link" 
-          size="small" 
+        <Button
+          type="link"
+          size="small"
           onClick={handleTestConnection}
-          disabled={!codeInterpreter || isExecuting}
+          disabled={isExecuting}
         >
           Test Connection
         </Button>
@@ -253,7 +258,7 @@ console.log('Sum of numbers:', sum);`
           icon={<PlayCircleOutlined />}
           onClick={handleExecute}
           loading={isExecuting}
-          disabled={!code.trim() || !codeInterpreter}
+          disabled={!code.trim() || isExecuting}
           size="large"
           block
         >

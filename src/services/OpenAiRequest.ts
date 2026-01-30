@@ -3,10 +3,13 @@
  * Provides proper stream handling, abort functionality, and error management
  */
 
-import { AbstractXRequestClass, SSEFields, XModelMessage, XModelParams, XRequestOptions } from '@ant-design/x-sdk';
+import { AbstractXRequestClass, XModelParams, XRequestOptions } from '@ant-design/x-sdk';
 import OpenAI from 'openai';
 import { getOpenAIConfig } from '../config/environment';
 import { log } from './Logger';
+
+// SSEFields type from @ant-design/x-sdk/x-stream
+type SSEFields = 'data' | 'event' | 'id' | 'retry';
 
 type OutputType = Partial<Record<SSEFields, any>>;
 type InputType = XModelParams;
@@ -30,7 +33,7 @@ export class OpenAiRequest<
   private _isRequesting = false;
 
   constructor(options: OpenAIRequestOptions = {}) {
-    super('openai', options);
+    super('openai', options as any);
     
     const config = getOpenAIConfig();
     log.info('OpenAiRequest', 'Initializing OpenAI client', {
@@ -126,7 +129,7 @@ export class OpenAiRequest<
         reasoningEnabled: config.reasoningEnabled
       });
 
-      const stream = await this.client.chat.completions.create(requestParams);
+      const stream = await this.client.chat.completions.create(requestParams) as any;
 
       let fullContent = '';
       let accumulatedContent = '';
@@ -157,15 +160,15 @@ export class OpenAiRequest<
           }
           
           // Update UI with streaming content
-          callbacks?.onUpdate?.({
-            [SSEFields.CONTENT]: accumulatedContent,
-            [SSEFields.ROLE]: 'assistant',
-            [SSEFields.STATUS]: 'streaming',
+          (callbacks as any)?.onUpdate?.({
+            data: accumulatedContent,
+            event: 'message',
+            id: 'streaming',
           });
           
           // Call custom stream update handler if provided
-          if (this.options.onStreamUpdate) {
-            this.options.onStreamUpdate(accumulatedContent, delta);
+          if ((this.options as OpenAIRequestOptions).onStreamUpdate) {
+            (this.options as OpenAIRequestOptions).onStreamUpdate!(accumulatedContent, delta);
           }
         }
       }
@@ -179,20 +182,20 @@ export class OpenAiRequest<
       if (!this._isTimeout && !this._isStreamTimeout) {
         log.chat.complete(fullContent);
         
-        callbacks?.onUpdate?.({
-          [SSEFields.CONTENT]: fullContent,
-          [SSEFields.ROLE]: 'assistant',
-          [SSEFields.STATUS]: 'completed',
+        (callbacks as any)?.onUpdate?.({
+          data: fullContent,
+          event: 'completed',
+          id: 'final',
         });
         
-        callbacks?.onSuccess?.({
-          [SSEFields.CONTENT]: fullContent,
-          [SSEFields.ROLE]: 'assistant',
+        (callbacks as any)?.onSuccess?.({
+          data: fullContent,
+          event: 'success',
         });
         
         // Call custom stream complete handler if provided
-        if (this.options.onStreamComplete) {
-          this.options.onStreamComplete(fullContent);
+        if ((this.options as OpenAIRequestOptions).onStreamComplete) {
+          (this.options as OpenAIRequestOptions).onStreamComplete!(fullContent);
         }
       }
 
@@ -201,7 +204,7 @@ export class OpenAiRequest<
         isTimeout: this._isTimeout,
         isStreamTimeout: this._isStreamTimeout
       });
-      this.handleError(error, callbacks);
+      this.handleError(error, callbacks as any);
     } finally {
       this.cleanup();
     }
@@ -232,7 +235,7 @@ export class OpenAiRequest<
     
     const prepared = messages.map(msg => ({
       role: msg.role || 'user',
-      content: msg.content || '',
+      content: typeof msg.content === 'string' ? msg.content : (msg.content as any)?.text || '',
     }));
 
     log.debug('OpenAiRequest', 'Messages prepared', {

@@ -1,0 +1,41 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - generic [ref=e5]:
+      - img "robot" [ref=e8]:
+        - img [ref=e9]
+      - generic [ref=e12]:
+        - heading "Hyper Agent" [level=4] [ref=e13]
+        - text: AI-Powered Task Assistant with OpenAI Integration
+    - generic [ref=e14]:
+      - button "info-circle" [ref=e16] [cursor=pointer]:
+        - img "info-circle" [ref=e18]:
+          - img [ref=e19]
+      - button "setting" [ref=e23] [cursor=pointer]:
+        - img "setting" [ref=e25]:
+          - img [ref=e26]
+  - main [ref=e28]:
+    - generic [ref=e29]:
+      - generic [ref=e30]:
+        - img "info-circle" [ref=e31]:
+          - img [ref=e32]
+        - generic [ref=e35]:
+          - strong [ref=e36]: "OpenAI Integration Active:"
+          - text: Real-time streaming responses with markdown support
+      - generic [ref=e38]:
+        - generic [ref=e40]:
+          - heading "AI Chat Interface• claude-3-haiku" [level=3] [ref=e41]:
+            - text: AI Chat Interface
+            - generic [ref=e42]: • claude-3-haiku
+          - button "code Code" [ref=e45] [cursor=pointer]:
+            - img "code" [ref=e47]:
+              - img [ref=e48]
+            - generic [ref=e50]: Code
+        - generic [ref=e53]:
+          - textbox "Type your message... (Markdown supported)" [active] [ref=e54]: Hello, test message!
+          - button "arrow-up" [ref=e57] [cursor=pointer]:
+            - img "arrow-up" [ref=e59]:
+              - img [ref=e60]
+```
